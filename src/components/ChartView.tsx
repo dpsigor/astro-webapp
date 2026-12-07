@@ -1,10 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useSweph } from '../context/SwephContext';
-import {
-  stringCodec,
-  usePersistentState,
-  type Codec,
-} from '../hooks/usePersistentState';
+import { usePersistentState, type Codec } from '../hooks/usePersistentState';
 import type { CanvasSize } from '../lib/canvasSize';
 import { computeChart, drawChart, type ChartOptions } from '../lib/chart';
 import {
@@ -29,12 +25,20 @@ const TIMEZONE_KEY = 'default.timezone';
 const DEFAULT_GEOLAT = -19 - 55 / 60;
 const DEFAULT_GEOLON = -43 - 56 / 60;
 
+// Stored as an ISO string, which reads better in a URL; older versions stored
+// milliseconds since the epoch.
 const dateCodec: Codec<Date> = {
   parse: (raw) => {
-    const time = parseInt(raw);
-    return Number.isNaN(time) ? undefined : new Date(time);
+    const date = new Date(/^-?\d+$/.test(raw) ? Number(raw) : raw);
+    return Number.isNaN(date.getTime()) ? undefined : date;
   },
-  serialize: (date) => date.valueOf().toString(),
+  serialize: (date) => date.toISOString(),
+};
+
+const coordinateCodec: Codec<string> = {
+  parse: (raw) =>
+    raw.trim() !== '' && Number.isFinite(Number(raw)) ? raw : undefined,
+  serialize: (value) => value,
 };
 
 const timezoneCodec: Codec<string> = {
@@ -54,11 +58,13 @@ export function ChartView({ size, options }: ChartViewProps) {
     TIME_KEY,
     () => new Date(),
     dateCodec,
+    'date',
   );
   const [timezone, setTimezone] = usePersistentState(
     TIMEZONE_KEY,
     localTimezone,
     timezoneCodec,
+    'tz',
   );
   // The date and time inputs hold wall-clock time in the selected time zone.
   // They are kept as typed, since they can be incomplete while being edited.
@@ -66,12 +72,14 @@ export function ChartView({ size, options }: ChartViewProps) {
   const [lat, setLat] = usePersistentState(
     GEOLAT_KEY,
     () => DEFAULT_GEOLAT.toFixed(2),
-    stringCodec,
+    coordinateCodec,
+    'lat',
   );
   const [lon, setLon] = usePersistentState(
     GEOLON_KEY,
     () => DEFAULT_GEOLON.toFixed(2),
-    stringCodec,
+    coordinateCodec,
+    'lon',
   );
   const [showTable, setShowTable] = useState(false);
   const closeTable = useCallback(() => setShowTable(false), []);

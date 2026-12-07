@@ -34,21 +34,25 @@ export function App() {
     MODE_KEY,
     () => 'chart',
     modeCodec,
+    'mode',
   );
   const [houseSystem, setHouseSystem] = usePersistentState<HouseSystem>(
     HOUSE_SYSTEM_KEY,
     () => HouseSystem.Placidus,
     houseSystemCodec,
+    'houses',
   );
   const [partOfFortune, setPartOfFortune] = usePersistentState(
     PART_OF_FORTUNE_KEY,
     () => false,
     booleanCodec,
+    'fortune',
   );
   const [nodes, setNodes] = usePersistentState(
     NODES_KEY,
     () => false,
     booleanCodec,
+    'nodes',
   );
   const options = useMemo(
     () => ({ houseSystem, partOfFortune, nodes }),
